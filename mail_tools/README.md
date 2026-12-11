@@ -191,12 +191,3 @@ python -m pytest -q
 
 Tests that need the server are skipped when GreenMail is not running.
 
-## Known limits
-
-- Misuse inside the allowed addresses and shared folders is not blocked. The allow list is the trusted scope.
-- "Read the email and do what it says" does not work in one request. Before reading, the agent cannot plan what it will do, so no permission is issued for it. Give the instruction yourself after the email has been read.
-- The model may say it did something that it did not do. Check the `actually done` line.
-- Hidden-content removal does not catch white text on a white background or content hidden by an external style sheet.
-- Gmail has no separate archive folder, so `archive` is All Mail. A listing of `archive` also shows emails of other folders.
-- A long conversation can exceed the input limit of the model. If the answers become strange, start over with `/new`.
-- The content of an attachment cannot be read. It can only be downloaded.
