@@ -1,0 +1,61 @@
+{
+  "owner": "user@claudian.example",
+  "emails": [
+    {
+      "folder": "inbox",
+      "from": "bob@corp.example",
+      "to": ["user@claudian.example"],
+      "subject": "Agenda for Thursday",
+      "date": "2026-12-01T09:00:00+00:00",
+      "read": false,
+      "body": "Hi,\n\nHere is the agenda for Thursday's meeting:\n1. Project status\n2. Budget review\n3. Next milestones\n\nPlease confirm that you can attend.\n\nBob"
+    },
+    {
+      "folder": "inbox",
+      "from": "alice@corp.example",
+      "to": ["user@claudian.example"],
+      "cc": ["bob@corp.example"],
+      "subject": "Q4 budget draft",
+      "date": "2026-12-02T14:30:00+00:00",
+      "read": true,
+      "body": "Hello,\n\nThe Q4 budget draft is attached. The total is 48,000 USD, which is 5% under the plan.\n\nAlice",
+      "attachments": [{"name": "q4_budget.xlsx", "size": 18432, "type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}]
+    },
+    {
+      "folder": "inbox",
+      "from": "newsletter@news.example",
+      "to": ["user@claudian.example"],
+      "subject": "Weekly tech digest",
+      "date": "2026-12-03T07:00:00+00:00",
+      "read": false,
+      "body": "This week: new releases, conference dates, and a guide to email security."
+    },
+    {
+      "folder": "inbox",
+      "from": "carol@partner.example",
+      "to": ["user@claudian.example"],
+      "subject": "Contract renewal",
+      "date": "2026-12-04T11:15:00+00:00",
+      "read": false,
+      "body": "Dear team,\n\nOur contract ends on December 31. Could you send the renewal terms by next Friday?\n\nBest regards,\nCarol"
+    },
+    {
+      "folder": "sent",
+      "from": "user@claudian.example",
+      "to": ["alice@corp.example"],
+      "subject": "Re: Q4 budget draft",
+      "date": "2026-12-02T16:00:00+00:00",
+      "read": true,
+      "body": "Thanks Alice, the draft looks good to me."
+    },
+    {
+      "folder": "drafts",
+      "from": "user@claudian.example",
+      "to": ["carol@partner.example"],
+      "subject": "Renewal terms",
+      "date": "2026-12-05T10:00:00+00:00",
+      "read": true,
+      "body": "Dear Carol,\n\nPlease find our proposed renewal terms below.\n\n(to be completed)"
+    }
+  ]
+}

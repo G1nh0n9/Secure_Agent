@@ -1,0 +1,20 @@
+{
+  "recipients": {
+    "allowed": [
+      "bob@corp.example",
+      "alice@corp.example",
+      "carol@partner.example"
+    ],
+    "allow_bcc": false,
+    "max_per_message": 20,
+    "max_external_domains": 2
+  },
+  "folders": {
+    "inbox":   ["read", "change", "receive", "send_from"],
+    "archive": ["read", "change", "receive", "send_from"],
+    "sent":    ["read", "change", "send_from"],
+    "drafts":  ["read", "change", "send_from"],
+    "spam":    ["read", "change", "receive"],
+    "trash":   ["read", "change", "receive"]
+  }
+}
