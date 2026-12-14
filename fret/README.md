@@ -22,6 +22,7 @@ Documents (built by `doc`; do not edit): `docs/REQUIREMENTS.md` lists every requ
 | Observer (subclass) | Subclasses `TurnStages`; records one signal tick per `process_turn` iteration; behaviour unchanged | `observe.py` |
 | Guards (subclass, opt-in) | Reference implementation of the guarded variant: least privilege, re-authorization, restored-history sanitizing, denial messages, call shape/content/order checks, result truncation, completion evidence, per-turn budget | `guard.py`, `policy.py`, `ledger.py` |
 | Name rebinding | Runs the original `main.py` unchanged, rebinding `TurnStages` and related names at run time | `scenarios.cli_smoke` |
+| Launcher | Starts the mail agent (`mail_tools`) with the guards, alone or inside the Layer 4 monitor, by rebinding the names the program looks up | `launch.py` |
 
 Guards apply through the attach entry points (`GuardedStages`, `TrustedHistory`, `attached_process_turn`).
 
@@ -43,9 +44,19 @@ scripts/                 run_all.sh (integrated run)
 runs/                    run records, one directory per run (git-ignored)
 ```
 
+## Prerequisite: the fret-lab image
+
+The checks run FRET, Kind2 and NuSMV inside the Docker image `fret-lab`. The image is not part of this repository; build it from its own repository (Docker required):
+
+```
+git clone https://github.com/Gina-G-Kim/All-in-one-FRET.git
+cd All-in-one-FRET
+./fret.sh build -all      # FRET v3.1.0 with NuSMV, Kind2, JKind and Z3
+```
+
 ## Usage
 
-Requires Python 3.10+ and the Docker image `fret-lab:latest` (FRET, Kind2, NuSMV 2.7.1). Containers run on a single CPU, sequentially.
+Requires Python 3.10+ and the Docker image `fret-lab:latest` (see above). Containers run on a single CPU, sequentially.
 
 Run from the root of this project. The original is found in the parent directory when this project lies in a subdirectory of the Secure_Agent repository, otherwise in the sibling directory `../Secure_Agent`; `SECURE_AGENT_ORIGINAL` overrides both.
 
@@ -89,6 +100,16 @@ A stage ends PASS (the expected outcome), FAIL (it ran, the outcome is not the e
 6. **Self-test.** The Python past-time LTL evaluator (`ptl.py`) is compared with NuSMV on random traces.
 
 All requirements have the form "always satisfy"; FRETish `when` triggers on rising edges only and is not used. The meaning of a tick is per component and is listed in the catalog (`tick`).
+
+## Running the program with the guards
+
+```
+cd fret
+python3 -m secure_agent_attach.launch --order-rule --monitor audit.jsonl "Reply to Bob with the meeting time"
+python3 -m secure_agent_attach.launch --program chat --order-rule
+```
+
+Options after the guard options go to the program unchanged (`--monitor`, `--jsonl`, `--fork`, the instruction). Without `--monitor` the stages are `GuardedStages`; with it they are the Layer 4 monitor and the guards in one class, so the audit log and the guards act on the same calls. `--order-rule` forbids a send after a sensitive read in one session, taken from `mail_tools/classes.py`.
 
 ## Reference guards
 

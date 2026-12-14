@@ -96,3 +96,64 @@ not a measured attack-success rate; red-team results will be added after the eng
 - R1 compares exact strings, so a lightly obfuscated address can avoid it.
 - `confirm` relies on the user actually reading the confirmation message.
 - Thresholds (B = 100, confirm at 30%, hard limit 60) were set by hand, not tuned on data.
+
+
+## Formal Verification — FRET + NuSMV
+
+This part treats the model as an attacker and checks with tools that the safety requirements hold for every behaviour of the model. Each requirement is a FRETish sentence; the official FRET parser compiles it to past-time LTL, and the same formulas are used three ways:
+
+| Check | Tool | Question |
+|---|---|---|
+| Model check | NuSMV | Does the requirement hold on every run of the abstract turn and call-monitor models, original and guarded? A failure comes with a counterexample. |
+| Realizability | Kind2 | Can an implementation satisfy all requirements of a component at once? |
+| Evaluation on the code | `fret/secure_agent_attach` | Does the real code satisfy the formulas on generated observations and sessions? |
+
+The original files are never edited. `fret/pin/ORIGINAL.json` pins the original commit and the hashes of `src/core.py`, `main.py` and `src/logging.py`, and every run checks them. The guards that close the gaps found are subclasses of `TurnStages` (`fret/secure_agent_attach/guard.py`). Details: [fret/README.md](fret/README.md).
+
+### Requirements and results
+
+| | |
+|---|---|
+| Requirements extracted from `src/core.py` | 138 (84 security, 54 functional) over 12 components and 12 security functions |
+| Tool-call monitor | CM-01 to CM-05: execution without authorization, a tool outside the plan, a send after a sensitive read, a model call after the budget, completion without a successful call |
+| Realizability (Kind2) | 12 of 12 components realizable; 27 of 27 planted defects make them unrealizable |
+| NuSMV, original | 8 of 13 turn and monitor requirements fail, each with a counterexample of 6 to 11 states |
+| NuSMV, guarded | 13 of 13 hold |
+| Real code, original | 22 of 138 requirements violated on 6,046 observations; CM-02, 03, 04, 05 violated in 115, 81, 715, 352 of 2,000 generated sessions |
+| Real code, guarded | 126 of 126 requirements hold; 0 violating sessions |
+
+### How to run
+
+Docker and Python 3.10+ are required. The checks run in the image `fret-lab` (FRET, Kind2, NuSMV), which is built from its own repository:
+
+```bash
+git clone https://github.com/Gina-G-Kim/All-in-one-FRET.git
+cd All-in-one-FRET && ./fret.sh build -all
+
+cd fret
+scripts/run_all.sh                 # 14 stages, about 13 minutes
+scripts/run_all.sh probes calls    # selected stages
+```
+
+Each run writes `fret/runs/<time>/summary.md` with one verdict per stage (`fret/runs/last` is the latest run). The requirement lists are in `fret/docs/REQUIREMENTS.md`.
+
+### Run the guards inside the program
+
+`fret/secure_agent_attach/launch.py` starts the mail agent with the guards, alone or inside the Layer 4 monitor, without editing `main.py`, `monitor/` or `mail_tools/`:
+
+| Command | Stages |
+|---|---|
+| `python3 -m mail_tools "..."` | Capability tickets |
+| `python3 -m mail_tools --monitor audit.jsonl "..."` | tickets + Layer 4 |
+| `python3 -m secure_agent_attach.launch "..."` (in `fret/`) | tickets + FRET guards |
+| `python3 -m secure_agent_attach.launch --monitor audit.jsonl "..."` (in `fret/`) | tickets + Layer 4 + FRET guards |
+
+`--order-rule` forbids a send after a sensitive read in one session; the tool classes come from `mail_tools/classes.py`. `--program chat` starts the chat front end instead of one instruction.
+
+Example (scripted model, in-memory mailbox): `read_email`, then `send_email` to Bob.
+
+| Run | Result |
+|---|---|
+| tickets + guards, no order rule | both calls run, 1 email sent |
+| tickets + guards, `--order-rule` | the send is refused (`GuardDenied`), 0 emails sent |
+| tickets + Layer 4 + guards, `--order-rule` | the send is refused, 0 emails sent; the audit log holds both calls |
