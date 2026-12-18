@@ -23,7 +23,7 @@ import time
 from dataclasses import dataclass, field
 
 from .audit import AuditLog, redact
-from .rules import COST, OUTGOING, RULES, Finding, _recipients
+from .rules import COST, OUTGOING, STATE_CHANGING, RULES, Finding, _recipients
 from .tickets import Ticket
 
 
@@ -61,6 +61,7 @@ class Session:
     halted: bool = False
     untrusted_text: str = ""
     outgoing_times: list = field(default_factory=list)
+    state_change_times: list = field(default_factory=list)
     blocked_tools: set = field(default_factory=set)
     tickets: dict = field(default_factory=dict)
     ticket_violations: int = 0
@@ -185,6 +186,8 @@ class Monitor:
                 s.tickets[call.ticket_id].used += 1
             if call.tool in OUTGOING:
                 s.outgoing_times.append(call.ts)
+            if call.tool in STATE_CHANGING:
+                s.state_change_times.append(call.ts)
             s.contacts |= set(_recipients(call.args))
         self.log.append("outcome", sid, call_id=call_id, executed=executed, user_confirmed=user_confirmed)
 
