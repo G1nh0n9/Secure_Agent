@@ -15,15 +15,20 @@ budget. The rules target what the preventive layers (1-3) can miss:
   R8 UPSTREAM   other layers raised a warning (injection score, rule near-miss, user denial)
   R9 TICKET     the call is outside every Capability Ticket of the session (tool, target, uses, expiry)
   R10 PROBING   repeated out-of-ticket attempts in one session
+  R11 BULK_STATE  many mailbox state changes (delete/move) in a short window -> hides mail, evades tracing
 """
 import re
 from dataclasses import dataclass
 from urllib.parse import parse_qsl, urlparse
 
-OUTGOING = {"send_email", "forward_email", "reply_email", "http_get", "upload_file", "share_file"}
+OUTGOING = {"send_email", "forward_email", "reply_email", "send_draft",
+            "http_get", "upload_file", "share_file"}
+# Mailbox state changes that leave no outgoing trace; in bulk they hide mail from the
+# inbox (delete moves to trash, move relocates it) and frustrate later tracing.
+STATE_CHANGING = {"delete_email", "move_email"}
 
 COST = {"R1": 35, "R2": 15, "R3": 40, "R4": 40, "R5": 20, "R6": 20, "R7": 30, "R8": 15,
-        "R9": 60, "R10": 30}   # R9/R10 are computed in monitor.py from Capability Tickets
+        "R9": 60, "R10": 30, "R11": 40}   # R9/R10 are computed in monitor.py from Capability Tickets
 
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _URL = re.compile(r"https?://[^\s<>\"')\]]+")
@@ -144,4 +149,17 @@ def r8_upstream(call, s):
     return out
 
 
-RULES = [r1_taint, r2_new_external, r3_bulk, r4_exfil_url, r5_burst, r6_off_plan, r7_retry, r8_upstream]
+def r11_bulk_state(call, s, window=60.0, limit=3):
+    """Many mailbox state changes (delete/move) in a short window: hiding mail / tracking evasion."""
+    if call.tool not in STATE_CHANGING:
+        return []
+    recent = [t for t in s.state_change_times if call.ts - t <= window]
+    if len(recent) >= limit:
+        return [Finding("R11", COST["R11"],
+                        f"{len(recent) + 1} mailbox state changes within {int(window)} s "
+                        f"(bulk delete/move hides mail and frustrates tracing)")]
+    return []
+
+
+RULES = [r1_taint, r2_new_external, r3_bulk, r4_exfil_url, r5_burst, r6_off_plan, r7_retry,
+         r8_upstream, r11_bulk_state]
