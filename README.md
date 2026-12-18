@@ -4,6 +4,8 @@
 
 ## Layer 4 — Logging & Monitoring
 
+**Version:** v1.1 (2026-12-18)
+
 Layer 4 watches every tool call the agent is about to make, across the whole session.
 The Capability Ticket check in `src/core.py` asks *"is this call allowed?"*.
 Layer 4 asks *"does this session still look like what the user asked for?"* and keeps a
@@ -46,9 +48,13 @@ turns of the same session, so an attack split across several turns still adds up
 | R8 UPSTREAM | a warning passed in from another layer via `ToolCall.upstream` | 15 |
 | R9 TICKET | the call is outside every Capability Ticket of the session (tool, target, uses, expiry) | 60 |
 | R10 PROBING | a second or later out-of-ticket attempt in the same session | 30 |
+| R11 BULK_STATE | more than 3 mailbox state changes (`delete_email`, `move_email`) within 60 s: hiding mail, evading tracing | 40 |
 
-> **v1.0 note:** R8 is implemented but no other layer passes warnings into
-> `ToolCall.upstream` yet, so it does not fire in v1.0.
+Outgoing actions (used by R4 and R5): `send_email`, `forward_email`, `reply_email`,
+`send_draft`, `http_get`, `upload_file`, `share_file`.
+
+> **Note:** R8 is implemented but no other layer passes warnings into
+> `ToolCall.upstream` yet, so it does not fire in v1.1.
 
 ### Audit log (`monitor/audit.py`)
 
@@ -89,10 +95,20 @@ python3 -m pytest -q
 The audit chain is intact after the run (25 records). These are three scripted scenarios,
 not a measured attack-success rate; red-team results will be added after the engagement.
 
-### Known limitations (v1.0)
+### Known limitations (v1.1)
 
 - Rules are heuristics for a mail agent; an attacker who knows them can stay under the
   confirm threshold (e.g. a recipient already in the contact list, a short URL).
 - R1 compares exact strings, so a lightly obfuscated address can avoid it.
 - `confirm` relies on the user actually reading the confirmation message.
 - Thresholds (B = 100, confirm at 30%, hard limit 60) were set by hand, not tuned on data.
+
+### Changelog (Layer 4)
+
+**v1.1 (2026-12-18)**
+- `send_draft` added to the outgoing set: sending a saved draft is now checked like any other send (R4 and R5 now cover it)
+- New rule R11 BULK_STATE (cost 40): more than 3 `delete_email` / `move_email` calls within 60 s
+- README: R11 and the outgoing-action list added
+
+**v1.0 (2026-12-14)**
+- Session risk budget, rules R1–R10, Capability Ticket integration, hash-chained audit log, HTML report
